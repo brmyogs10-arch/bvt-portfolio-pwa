@@ -1,0 +1,33 @@
+# Kredensial & Rahasia
+.env
+.env.*
+!.env.example
+credentials.json
+token.json
+
+# Dependensi & Build Artifacts
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Media & File Besar (> 100 MB)
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.zip
+*.tar.gz
+*.parquet
+*.h5
+
+# Sistem & Editor
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
