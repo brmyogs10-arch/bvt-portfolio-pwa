@@ -13,15 +13,62 @@ import type {
   Transaction,
 } from '../types/portfolio';
 
-const API_URL = (import.meta.env.VITE_GAS_API_URL || '').trim();
-export const IS_DEMO_MODE = API_URL.length === 0;
+const ENV_API_URL = (import.meta.env.VITE_GAS_API_URL || '').trim();
+const STORAGE_ENDPOINT_KEY = 'bvt_pwa_gas_endpoint_url';
+const STORAGE_DEMO_KEY = 'bvt_pwa_demo_mode';
 
-// Demo mode local state (hanya digunakan saat VITE_GAS_API_URL kosong untuk testing lokal)
+// Demo mode local state (opsional untuk preview offline tanpa GAS URL)
 const DEMO_PIN = '1234';
 const DEMO_STORAGE_TX = 'bvt_demo_transactions_v1';
 const DEMO_STORAGE_RISK = 'bvt_demo_risk_ref_v1';
 const DEMO_FAIL_KEY = 'bvt_demo_auth_fails';
 const DEMO_LOCK_KEY = 'bvt_demo_auth_lock_until';
+
+export function getStoredEndpointUrl(): string {
+  try {
+    return (localStorage.getItem(STORAGE_ENDPOINT_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function saveEndpointUrl(url: string): void {
+  const cleaned = url.trim();
+  try {
+    if (!cleaned) {
+      localStorage.removeItem(STORAGE_ENDPOINT_KEY);
+    } else {
+      localStorage.setItem(STORAGE_ENDPOINT_KEY, cleaned);
+      localStorage.removeItem(STORAGE_DEMO_KEY);
+    }
+  } catch {
+    // Abaikan jika storage dibatasi
+  }
+}
+
+export function getActiveEndpointUrl(): string {
+  return getStoredEndpointUrl() || ENV_API_URL;
+}
+
+export function isDemoMode(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_DEMO_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setDemoMode(enabled: boolean): void {
+  try {
+    if (enabled) {
+      localStorage.setItem(STORAGE_DEMO_KEY, '1');
+    } else {
+      localStorage.removeItem(STORAGE_DEMO_KEY);
+    }
+  } catch {
+    // Abaikan
+  }
+}
 
 function loadDemoState(): { transactions: Transaction[]; riskRef: RiskCategory[] } {
   try {
@@ -85,17 +132,27 @@ function validateDemoToken(token: string): AuthResponse {
   return { ok: true, valid: true };
 }
 
+function requireEndpointUrl(): string {
+  const endpoint = getActiveEndpointUrl();
+  if (!endpoint) {
+    throw new Error('Endpoint URL Google Apps Script belum diatur. Ketuk "Atur Endpoint URL" terlebih dahulu.');
+  }
+  return endpoint;
+}
+
 /**
- * Mengirim POST CORS-safe ke Google Apps Script Web App.
- * Menggunakan Content-Type: text/plain;charset=utf-8 agar tidak memicu preflight OPTIONS.
+ * Mengirim GET bebas CORS preflight ke Google Apps Script Web App.
+ * Tidak menggunakan custom HTTP headers sama sekali; token dikirim via query param.
  */
-async function postToGas<T>(body: Record<string, unknown>): Promise<T> {
-  const response = await fetch(API_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'text/plain;charset=utf-8',
-    },
-    body: JSON.stringify(body),
+async function getFromGas<T>(action: string, token: string): Promise<T> {
+  const endpoint = requireEndpointUrl();
+  const url = new URL(endpoint);
+  url.searchParams.set('action', action);
+  url.searchParams.set('token', token);
+  url.searchParams.set('_ts', String(Date.now()));
+
+  const response = await fetch(url.toString(), {
+    method: 'GET',
     redirect: 'follow',
   });
 
@@ -107,27 +164,49 @@ async function postToGas<T>(body: Record<string, unknown>): Promise<T> {
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new Error('Respons server bukan JSON valid. Pastikan Web App GAS diakses dengan izin "Anyone".');
+    throw new Error('Respons server bukan JSON valid. Pastikan Web App GAS di-deploy dengan akses "Anyone" dan URL berakhiran /exec.');
+  }
+}
+
+/**
+ * Mengirim POST bebas CORS preflight ke Google Apps Script Web App.
+ * Tidak menyertakan custom HTTP headers sehingga browser mengirim body string sebagai text/plain (Simple Request).
+ */
+async function postToGas<T>(body: Record<string, unknown>): Promise<T> {
+  const endpoint = requireEndpointUrl();
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    redirect: 'follow',
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: Gagal menghubungi Google Apps Script.`);
+  }
+
+  const text = await response.text();
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error('Respons server bukan JSON valid. Pastikan Web App GAS di-deploy dengan akses "Anyone" dan URL berakhiran /exec.');
   }
 }
 
 export async function verifyToken(token: string): Promise<AuthResponse> {
-  if (IS_DEMO_MODE) {
-    await new Promise((r) => setTimeout(r, 250));
+  if (isDemoMode()) {
+    await new Promise((r) => setTimeout(r, 200));
     return validateDemoToken(token);
   }
 
-  return postToGas<AuthResponse>({
-    action: 'verifyToken',
-    token,
-  });
+  return getFromGas<AuthResponse>('verifyToken', token);
 }
 
 export async function fetchDashboard(
   token: string,
 ): Promise<{ ok: boolean; data?: DashboardData; error?: string; locked?: boolean }> {
-  if (IS_DEMO_MODE) {
-    await new Promise((r) => setTimeout(r, 200));
+  if (isDemoMode()) {
+    await new Promise((r) => setTimeout(r, 180));
     const auth = validateDemoToken(token);
     if (!auth.ok) {
       return { ok: false, error: auth.error, locked: auth.locked };
@@ -139,10 +218,10 @@ export async function fetchDashboard(
     };
   }
 
-  return postToGas<{ ok: boolean; data?: DashboardData; error?: string; locked?: boolean }>({
-    action: 'getDashboard',
+  return getFromGas<{ ok: boolean; data?: DashboardData; error?: string; locked?: boolean }>(
+    'getDashboard',
     token,
-  });
+  );
 }
 
 export async function addTransaction(
@@ -155,8 +234,8 @@ export async function addTransaction(
   dashboard?: DashboardData;
   error?: string;
 }> {
-  if (IS_DEMO_MODE) {
-    await new Promise((r) => setTimeout(r, 350));
+  if (isDemoMode()) {
+    await new Promise((r) => setTimeout(r, 300));
     const auth = validateDemoToken(token);
     if (!auth.ok) {
       return { ok: false, error: auth.error };
@@ -209,8 +288,8 @@ export async function addRiskCategory(
   riskRef?: RiskCategory[];
   error?: string;
 }> {
-  if (IS_DEMO_MODE) {
-    await new Promise((r) => setTimeout(r, 250));
+  if (isDemoMode()) {
+    await new Promise((r) => setTimeout(r, 220));
     const auth = validateDemoToken(token);
     if (!auth.ok) {
       return { ok: false, error: auth.error };

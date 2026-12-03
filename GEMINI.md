@@ -23,23 +23,24 @@ Aturan berikut bersifat **wajib** dan mengikat seluruh sesi pengembangan di repo
 ---
 
 ## 3. Prinsip 100% Free / Zero-Cost Architecture
-- **Dilarang keras** menggunakan layanan berbayar, database berbayar, API berbayar, atau fitur yang memerlukan GCP billing.
-- Arsitektur wajib menggunakan kombinasi 100% gratis:
-  - **Database & Engine:** Google Sheets (`BVT's Finance`)
-  - **Serverless API:** Google Apps Script Web App (`gas/Code.gs`)
-  - **Hosting Static PWA:** Netlify Free Tier / Vercel Hobby / GitHub Pages
+- **Dilarang keras** menggunakan **Netlify**, **Vercel**, database berbayar, API berbayar, atau layanan dengan GCP billing.
+- Arsitektur wajib menggunakan kombinasi 100% gratis berikut:
+  - **Hosting PWA:** **GitHub Pages** (auto-deploy via GitHub Actions `.github/workflows/deploy.yml`).
+  - **Database & Calculation Engine:** **Google Sheets** (`BVT's Finance`).
+  - **Serverless API Bridge:** **Google Apps Script Web App** (`gas/Code.gs`).
 - Semua library frontend dan tooling wajib bersifat open-source dan bebas biaya langganan.
 
 ---
 
 ## 4. Aturan Konsistensi UI/UX
-- Gaya desain: **Modern Minimalist** dengan **Light Theme** (`#F8FAFC` background, kartu putih bersih `#FFFFFF` dengan border halus `#E2E8F0`, tipografi rapi dan kontras nyaman dibaca).
-- **Mobile-First Android PWA:** Prioritaskan tata letak layar ponsel dengan *bottom navigation bar*, area sentuh nyaman, dukungan *safe-area-inset*, manifest installable, dan Service Worker caching.
+- Gaya desain: **Modern Minimalist**, **Light Theme** (`#F8FAFC` background, kartu putih bersih `#FFFFFF` dengan border halus `#E2E8F0`, tipografi rapi dan kontras nyaman dibaca).
+- **Mobile-First Android PWA:** Prioritaskan tata letak layar ponsel dengan *bottom navigation bar*, area sentuh nyaman, dukungan *safe-area-inset*, manifest installable (`192x192` & `512x512`), dan Service Worker caching untuk subpath `/bvt-portfolio-pwa/`.
 - Setiap nominal Rupiah wajib mendukung **Privacy Mode** (`Rp •••••••`) tanpa menyembunyikan indikator risiko (Risk Gauge) dan persentase alokasi.
 
 ---
 
-## 5. Keamanan & Privasi Ketat
-- **Dilarang keras** menaruh `VITE_GAS_API_URL` asli, `PWA_ACCESS_TOKEN` / PIN / Secret, atau data transaksi/portofolio pribadi ke dalam kode sumber maupun repositori Git.
+## 5. Keamanan & Privasi Ketat (Tanpa Hardcode)
+- **Dilarang keras** menaruh `GAS_API_URL` asli, `PWA_ACCESS_TOKEN` / `PIN/Token`, atau data transaksi/portofolio pribadi ke dalam kode sumber maupun repositori Git.
 - Pastikan `.gitignore` selalu mengecualikan `.env`, `.env.*` (kecuali `.env.example`), `credentials.json`, `token.json`, `node_modules/`, `dist/`, dan file besar (> 100 MB).
-- Semua autentikasi wajib diverifikasi di sisi server (`PropertiesService` pada Google Apps Script) dan token klien hanya boleh disimpan di `sessionStorage` dengan auto-lock 15 menit.
+- URL Web App GAS diatur langsung dari tombol **"Atur Endpoint URL"** di Lock Screen PWA dan disimpan lokal di `localStorage` perangkat pengguna (bukan di Git).
+- Semua autentikasi wajib diverifikasi di sisi server (`PropertiesService` pada Google Apps Script + brute-force lockout `CacheService`), dan token sesi klien hanya boleh disimpan di `sessionStorage` dengan auto-lock 15 menit.

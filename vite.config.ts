@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  base: process.env.VITE_BASE_PATH || '/',
+  base: '/bvt-portfolio-pwa/',
   plugins: [
     react(),
     VitePWA({
@@ -12,13 +12,13 @@ export default defineConfig({
       manifest: {
         name: 'BVT Investment Portfolio',
         short_name: 'BVT Portfolio',
-        description: 'Dashboard & pencatatan risiko portofolio investasi terhubung ke Google Sheets BVT Finance.',
+        description: "Dashboard & pencatatan risiko portofolio investasi terhubung ke Google Sheets BVT's Finance.",
         theme_color: '#F8FAFC',
         background_color: '#F8FAFC',
         display: 'standalone',
         orientation: 'portrait',
-        scope: './',
-        start_url: './',
+        scope: '/bvt-portfolio-pwa/',
+        start_url: '/bvt-portfolio-pwa/',
         lang: 'id',
         icons: [
           {

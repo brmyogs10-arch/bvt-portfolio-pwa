@@ -1,18 +1,31 @@
 # BVT Investment Portfolio PWA (`bvt-portfolio-pwa`)
 
-Aplikasi web progresif (**Progressive Web App / PWA**) berbasis **Hybrid Architecture (100% Zero-Cost)** untuk memantau, menganalisis risiko, dan mencatat transaksi portofolio investasi yang terhubung langsung ke workbook Google Sheets **`BVT's Finance`**.
+Aplikasi web progresif (**Progressive Web App / PWA**) berbasis **Hybrid Architecture (100% Gratis / Zero-Cost)** untuk memantau risiko dan mencatat transaksi portofolio investasi yang terhubung langsung ke workbook Google Sheets **`BVT's Finance`** dan di-deploy otomatis ke **GitHub Pages**.
+
+- **URL Live PWA (GitHub Pages):** `https://brmyogs10-arch.github.io/bvt-portfolio-pwa/`
 
 ---
 
-## Arsitektur Sistem (100% Gratis)
+## Arsitektur Sistem (100% Gratis — GitHub Pages + Google Sheets)
 
+- **Hosting PWA:** **GitHub Pages** dengan auto-deploy otomatis melalui GitHub Actions (`.github/workflows/deploy.yml`) setiap kali push ke branch `main`.
 - **Database & Calculation Engine:** Google Sheets workbook **`BVT's Finance`** (`Risk_Ref`, `PWA_Database`, `PWA_Summary`, `Investment Portfolio`).
 - **Serverless API Bridge:** Google Apps Script Web App (`gas/Code.gs`) dengan sinkronisasi otomatis **1x input → 3 tab** (`PWA_Database`, `PWA_Summary`, `Investment Portfolio`).
-- **Frontend Mobile-First PWA:** React + TypeScript + Vite + Tailwind CSS + `vite-plugin-pwa` (Light Theme minimalis, installable di Android).
-- **Keamanan 3 Lapis:**
-  1. Server-side token validation via Google Apps Script `PropertiesService` (`PWA_ACCESS_TOKEN`) + brute-force lockout via `CacheService` (maksimal 5x salah → kunci 10 menit).
-  2. PWA Lock Screen dengan penyimpanan token eksklusif di `sessionStorage` + Auto-Lock 15 menit tidak aktif + tombol **Lock Sekarang**.
-  3. Privacy Mode (toggle ikon mata) untuk menyamarkan seluruh nominal Rupiah (`Rp •••••••`) tanpa menyembunyikan Risk Gauge dan persentase alokasi.
+- **Frontend Mobile-First PWA:** React + TypeScript + Vite + Tailwind CSS + `vite-plugin-pwa` (`base: '/bvt-portfolio-pwa/'`, Light Theme minimalis, installable di Chrome Android).
+
+---
+
+## Keamanan 3 Lapis (Tanpa Hardcode di Git)
+
+1. **Server-Side Auth & Brute-Force Lockout (`gas/Code.gs`):**
+   - Secret PIN/Passphrase disimpan hanya di **Script Properties** Google Apps Script (`PWA_ACCESS_TOKEN`), tidak pernah ditulis di kode sumber.
+   - Semua permintaan `doGet` (query param `token`) dan `doPost` (`text/plain` JSON body) divalidasi di server dengan *constant-time comparison* dan batas 5x gagal → terkunci otomatis 10 menit via `CacheService`.
+   - Fetch frontend tidak mengirim *custom HTTP headers* agar bebas CORS preflight dari GitHub Pages ke `script.google.com`.
+2. **First-Time Endpoint Setup & PIN Lock Screen (`localStorage` + `sessionStorage`):**
+   - URL Web App GAS tidak di-commit ke GitHub; cukup diisi 1x lewat tombol **"Atur Endpoint URL"** di Lock Screen HP Anda (tersimpan hanya di `localStorage` perangkat).
+   - PIN akses wajib dimasukkan tiap sesi, disimpan hanya di `sessionStorage`, otomatis terkunci (**Auto-Lock**) setelah 15 menit tidak aktif, serta tersedia tombol **Lock** manual di header.
+3. **Privacy Mode (Hide Balance):**
+   - Toggle ikon mata di header untuk menyamarkan seluruh nominal Rupiah (`Rp •••••••`) secara instan tanpa menyembunyikan Risk Gauge dan persentase alokasi.
 
 ---
 
@@ -20,54 +33,43 @@ Aplikasi web progresif (**Progressive Web App / PWA**) berbasis **Hybrid Archite
 
 ```text
 bvt-portfolio-pwa/
+├── .github/workflows/
+│   └── deploy.yml              # Auto-deploy ke GitHub Pages setiap push ke main
 ├── gas/
 │   ├── Code.gs                 # Backend Google Apps Script (doGet/doPost + 3-tab auto-sync)
-│   └── README_GAS_SETUP.md     # Panduan lengkap pemasangan GAS di BVT's Finance
+│   └── README_GAS_SETUP.md     # Panduan langkah demi langkah pemasangan GAS
 ├── public/
 │   ├── favicon.svg
 │   ├── pwa-192x192.png
 │   ├── pwa-512x512.png
 │   └── apple-touch-icon.png
 ├── src/
-│   ├── components/             # LockScreen, Header, BottomNav, RiskGauge, DonutChart, Views
-│   ├── data/                   # Mock data lokal (Demo Mode saat VITE_GAS_API_URL kosong)
+│   ├── components/             # LockScreen (+ Atur Endpoint URL), Header, BottomNav, RiskGauge, DonutChart, Views
+│   ├── data/                   # Data simulasi untuk Mode Demo opsional
 │   ├── hooks/                  # useAuthSession (sessionStorage + 15m auto-lock)
-│   ├── services/               # Client API GAS (CORS-safe text/plain POST)
+│   ├── services/               # Zero-CORS GAS client (GET query param & POST text/plain)
 │   ├── types/                  # TypeScript schema portofolio
 │   └── utils/                  # Formatter IDR, Risk Level, Live Risk Projection
-├── .env.example                # Template environment variable (jangan commit .env asli)
-├── netlify.toml                # Konfigurasi deploy gratis di Netlify
-├── .github/workflows/          # Workflow deploy gratis di GitHub Pages
+├── .env.example                # Fallback opsional untuk pengujian lokal
 ├── GEMINI.md                   # Aturan kerja lokal & global BVT Workspace
 └── README.md
 ```
 
 ---
 
-## Menjalankan Secara Lokal
+## Cara Menggunakan Langsung di HP Android (Tanpa `localhost`)
 
-1. Instal dependensi:
-   ```bash
-   npm install
-   ```
-2. Salin `.env.example` menjadi `.env.local`:
-   ```bash
-   cp .env.example .env.local
-   ```
-   - Jika `VITE_GAS_API_URL` dibiarkan kosong, aplikasi otomatis berjalan dalam **Mode Demo (Lokal)** menggunakan mock data (`PIN Demo: 1234`).
-   - Untuk terhubung ke Google Sheets **`BVT's Finance`**, ikuti panduan di [`gas/README_GAS_SETUP.md`](./gas/README_GAS_SETUP.md) lalu isi `VITE_GAS_API_URL` dengan URL Web App GAS Anda.
-3. Jalankan dev server:
-   ```bash
-   npm run dev
-   ```
-4. Build produksi:
-   ```bash
-   npm run build
-   ```
+1. Pasang backend [`gas/Code.gs`](./gas/Code.gs) di Google Sheets **`BVT's Finance`** dengan mengikuti panduan [`gas/README_GAS_SETUP.md`](./gas/README_GAS_SETUP.md), set `PWA_ACCESS_TOKEN`, lalu salin URL Web App (`/exec`).
+2. Buka `https://brmyogs10-arch.github.io/bvt-portfolio-pwa/` di **Chrome Android**, lalu pilih **Install App / Tambahkan ke Layar Utama**.
+3. Pada layar kunci (Lock Screen), ketuk **"Atur Endpoint URL"**, tempel URL Web App (`/exec`) lalu simpan (cukup 1x per perangkat).
+4. Masukkan **PIN Akses** (`PWA_ACCESS_TOKEN`) Anda untuk membuka dashboard portofolio.
 
 ---
 
-## Hosting Gratis (Zero-Cost)
+## Pengembangan Lokal (Opsional)
 
-- **Netlify (Direkomendasikan):** Hubungkan repositori ini ke Netlify (`netlify.toml` sudah tersedia) dan tambahkan environment variable `VITE_GAS_API_URL` di *Site Configuration > Environment variables*.
-- **GitHub Pages:** Aktifkan GitHub Pages dengan source *GitHub Actions* dan tambahkan repository secret `VITE_GAS_API_URL`.
+```bash
+npm ci
+npm run dev
+npm run build
+```

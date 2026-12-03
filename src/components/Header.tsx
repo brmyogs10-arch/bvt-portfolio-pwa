@@ -1,6 +1,6 @@
 import React from 'react';
 import { Eye, EyeOff, Lock, RefreshCw } from 'lucide-react';
-import { IS_DEMO_MODE } from '../services/api';
+import { isDemoMode } from '../services/api';
 
 interface HeaderProps {
   hideBalance: boolean;
@@ -17,6 +17,8 @@ export const Header: React.FC<HeaderProps> = ({
   onLockNow,
   refreshing,
 }) => {
+  const demo = isDemoMode();
+
   return (
     <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 pt-safe">
       <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between gap-2">
@@ -30,24 +32,24 @@ export const Header: React.FC<HeaderProps> = ({
               <h1 className="text-sm font-bold text-slate-900 truncate">BVT Portfolio</h1>
               <span
                 className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${
-                  IS_DEMO_MODE
+                  demo
                     ? 'bg-blue-50 text-blue-700 border-blue-200'
                     : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                 }`}
               >
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    IS_DEMO_MODE ? 'bg-blue-500' : 'bg-emerald-500'
+                    demo ? 'bg-blue-500' : 'bg-emerald-500'
                   }`}
                 />
-                {IS_DEMO_MODE ? 'Demo' : 'Live'}
+                {demo ? 'Demo' : 'Live'}
               </span>
             </div>
             <p className="text-[11px] text-slate-500 truncate">BVT&apos;s Finance Sync</p>
           </div>
         </div>
 
-        {/* Right: Privacy Mode, Refresh, Lock Sekarang */}
+        {/* Right: Privacy Mode, Refresh, Lock */}
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
@@ -81,7 +83,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-xs font-semibold transition"
           >
             <Lock className="w-3.5 h-3.5" />
-            <span className="hidden xs:inline sm:inline">Lock</span>
+            <span>Lock</span>
           </button>
         </div>
       </div>

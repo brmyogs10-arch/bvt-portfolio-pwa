@@ -996,6 +996,24 @@ function addRiskCategory_(ss, payload) {
 }
 
 /* ============================================================================
+ * PUBLIC NAMED HELPERS (Sesuai Spesifikasi: refreshSummary & syncToInvestmentPortfolio)
+ * ============================================================================ */
+
+function refreshSummary() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  refreshSummary_(ss);
+  SpreadsheetApp.flush();
+}
+
+function syncToInvestmentPortfolio(tx) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var dashboard = getDashboardData_(ss);
+  var result = syncToInvestmentPortfolio_(ss, tx, dashboard.summary);
+  SpreadsheetApp.flush();
+  return result;
+}
+
+/* ============================================================================
  * UTILITIES
  * ============================================================================ */
 
