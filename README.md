@@ -34,15 +34,19 @@ Aplikasi web progresif (**Progressive Web App / PWA**) berbasis **Hybrid Archite
 ```text
 bvt-portfolio-pwa/
 ├── .github/workflows/
-│   └── deploy.yml              # Auto-deploy ke GitHub Pages setiap push ke main
+│   └── deploy.yml                  # Auto-deploy ke GitHub Pages setiap push ke main
+├── docs/
+│   └── MULTI_LAPTOP_SYNC_HANDOFF.md # Panduan resmi sinkronisasi 2 laptop
 ├── gas/
-│   ├── Code.gs                 # Backend Google Apps Script (doGet/doPost + 3-tab auto-sync)
-│   └── README_GAS_SETUP.md     # Panduan langkah demi langkah pemasangan GAS
+│   ├── Code.gs                     # Backend Google Apps Script (doGet/doPost + 3-tab auto-sync)
+│   └── README_GAS_SETUP.md         # Panduan langkah demi langkah pemasangan GAS
 ├── public/
 │   ├── favicon.svg
 │   ├── pwa-192x192.png
 │   ├── pwa-512x512.png
 │   └── apple-touch-icon.png
+├── scripts/
+│   └── bootstrap_laptop.ps1        # Bootstrap 1-perintah idempoten (Global Rules + npm ci + build)
 ├── src/
 │   ├── components/             # LockScreen (+ Atur Endpoint URL), Header, BottomNav, RiskGauge, DonutChart, Views
 │   ├── data/                   # Data simulasi untuk Mode Demo opsional
@@ -68,8 +72,20 @@ bvt-portfolio-pwa/
 
 ## Pengembangan Lokal (Opsional)
 
-```bash
-npm ci
-npm run dev
-npm run build
+*(Di Windows PowerShell, gunakan `npm.cmd` agar bebas dari blokir `ExecutionPolicy` pada `npm.ps1`.)*
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+npm.cmd run build
+```
+
+---
+
+## Sinkronisasi & Bootstrap 1-Perintah Multi-Laptop (Windows PowerShell)
+
+Baca panduan lengkap sinkronisasi 2 laptop di [`docs/MULTI_LAPTOP_SYNC_HANDOFF.md`](docs/MULTI_LAPTOP_SYNC_HANDOFF.md), lalu jalankan:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\Antigravity Project\bvt-portfolio-pwa\scripts\bootstrap_laptop.ps1" -ExpectedCommit "<COMMIT_PWA>" -ExpectedGlobalRulesCommit "<COMMIT_RULES>"
 ```

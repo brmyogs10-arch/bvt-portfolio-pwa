@@ -44,3 +44,14 @@ Aturan berikut bersifat **wajib** dan mengikat seluruh sesi pengembangan di repo
 - Pastikan `.gitignore` selalu mengecualikan `.env`, `.env.*` (kecuali `.env.example`), `credentials.json`, `token.json`, `node_modules/`, `dist/`, dan file besar (> 100 MB).
 - URL Web App GAS diatur langsung dari tombol **"Atur Endpoint URL"** di Lock Screen PWA dan disimpan lokal di `localStorage` perangkat pengguna (bukan di Git).
 - Semua autentikasi wajib diverifikasi di sisi server (`PropertiesService` pada Google Apps Script + brute-force lockout `CacheService`), dan token sesi klien hanya boleh disimpan di `sessionStorage` dengan auto-lock 15 menit.
+
+---
+
+## 6. Standar Sinkronisasi & Anti-Bentrok Multi-Laptop
+- **Lokasi Seragam:** Seluruh proyek wajib ditempatkan secara konsisten di `D:\Antigravity Project\<nama-proyek>` (`D:\Antigravity Project\bvt-portfolio-pwa`), dengan repositori aturan & skill global di `D:\Antigravity Project\_BVT-Global-Rules`.
+- **Estafet Git Anti-Bentrok:** Dilarang mengedit branch utama (`main`/`master`) di kedua laptop secara bersamaan tanpa sinkronisasi; patuhi disiplin `git pull origin main` di awal sesi dan `git push origin main` di akhir sesi (gunakan branch terpisah bila bekerja paralel).
+- **Pemisahan 3 Jalur Data:**
+  1. *Kode Frontend PWA, Google Apps Script (`gas/Code.gs`), Workflow CI/CD GitHub Pages, Skrip (`scripts/`), & Dokumentasi (`docs/`)* disinkronkan melalui **GitHub (`origin/main`)**.
+  2. *Media / File Berukuran Besar (> 100 MB)* dikecualikan oleh `.gitignore` — dilarang masuk Git.
+  3. *Kredensial, Endpoint, & Build Lokal (`.env`, `node_modules/`, `dist/`, serta URL Web App GAS di `localStorage` perangkat & `PWA_ACCESS_TOKEN` di `PropertiesService` Google Apps Script)* tetap **lokal/terisolasi** dan tidak pernah di-commit ke Git maupun ditimpa oleh skrip bootstrap jika `.env` lokal sudah terisi.
+- **Standar Handoff Lintas Laptop:** Proyek dilengkapi skrip bootstrap 1-perintah yang idempoten di `scripts/bootstrap_laptop.ps1` serta dokumen panduan sinkronisasi di `docs/MULTI_LAPTOP_SYNC_HANDOFF.md`.
